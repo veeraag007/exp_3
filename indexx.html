@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kruskal and Prim Algorithm</title>
+
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        background:#f4f4f4;
+        margin:0;
+        padding:20px;
+    }
+
+    h1{
+        text-align:center;
+        color:#333;
+    }
+
+    .container{
+        display:flex;
+        justify-content:space-around;
+        flex-wrap:wrap;
+        margin-top:20px;
+    }
+
+    .card{
+        width:420px;
+        background:white;
+        padding:20px;
+        margin:10px;
+        border-radius:10px;
+        box-shadow:0px 4px 10px rgba(0,0,0,0.2);
+    }
+
+    h2{
+        color:#0d6efd;
+        text-align:center;
+    }
+
+    pre{
+        background:#eee;
+        padding:10px;
+        border-radius:5px;
+        overflow:auto;
+    }
+
+    button{
+        display:block;
+        margin:20px auto;
+        padding:12px 25px;
+        font-size:16px;
+        border:none;
+        border-radius:5px;
+        background:#0d6efd;
+        color:white;
+        cursor:pointer;
+    }
+
+    button:hover{
+        background:#084298;
+    }
+</style>
+
+</head>
+<body>
+
+<h1>Minimum Spanning Tree</h1>
+
+<button onclick="runAlgorithms()">Run Algorithms</button>
+
+<div class="container">
+
+<div class="card">
+<h2>Kruskal's Algorithm</h2>
+<pre id="kruskalOutput"></pre>
+</div>
+
+<div class="card">
+<h2>Prim's Algorithm</h2>
+<pre id="primOutput"></pre>
+</div>
+
+</div>
+
+<script>
+
+// ---------- Union Find ----------
+class UnionFind{
+
+    constructor(n){
+        this.parent=[];
+        this.rank=[];
+
+        for(let i=0;i<n;i++){
+            this.parent[i]=i;
+            this.rank[i]=0;
+        }
+    }
+
+    find(x){
+        if(this.parent[x]!=x){
+            this.parent[x]=this.find(this.parent[x]);
+        }
+        return this.parent[x];
+    }
+
+    union(x,y){
+
+        let rx=this.find(x);
+        let ry=this.find(y);
+
+        if(rx===ry)
+            return false;
+
+        if(this.rank[rx]<this.rank[ry]){
+            [rx,ry]=[ry,rx];
+        }
+
+        this.parent[ry]=rx;
+
+        if(this.rank[rx]===this.rank[ry]){
+            this.rank[rx]++;
+        }
+
+        return true;
+    }
+
+}
+
+// ---------- Kruskal ----------
+function kruskal(n,edges){
+
+    edges.sort((a,b)=>a[0]-b[0]);
+
+    let uf=new UnionFind(n);
+
+    let mst=[];
+    let cost=0;
+
+    for(let edge of edges){
+
+        let [w,u,v]=edge;
+
+        if(uf.union(u,v)){
+            mst.push([u,v,w]);
+            cost+=w;
+
+            if(mst.length===n-1)
+                break;
+        }
+    }
+
+    return {mst,cost};
+}
+
+// ---------- Min Heap ----------
+class MinHeap{
+
+    constructor(){
+        this.heap=[];
+    }
+
+    push(item){
+        this.heap.push(item);
+        this.heap.sort((a,b)=>a[0]-b[0]);
+    }
+
+    pop(){
+        return this.heap.shift();
+    }
+
+    isEmpty(){
+        return this.heap.length===0;
+    }
+
+}
+
+// ---------- Prim ----------
+function prim(n,adj,start=0){
+
+    let INF=999999;
+
+    let key=new Array(n).fill(INF);
+    let parent=new Array(n).fill(-1);
+    let inMST=new Array(n).fill(false);
+
+    let pq=new MinHeap();
+
+    key[start]=0;
+    pq.push([0,start]);
+
+    let mst=[];
+    let cost=0;
+
+    while(!pq.isEmpty()){
+
+        let [w,u]=pq.pop();
+
+        if(inMST[u])
+            continue;
+
+        inMST[u]=true;
+
+        if(parent[u]!=-1){
+            mst.push([parent[u],u,w]);
+            cost+=w;
+        }
+
+        for(let item of adj[u]){
+
+            let v=item[0];
+            let wt=item[1];
+
+            if(!inMST[v] && wt<key[v]){
+                key[v]=wt;
+                parent[v]=u;
+                pq.push([wt,v]);
+            }
+
+        }
+
+    }
+
+    return {mst,cost};
+
+}
+
+// ---------- Graph ----------
+
+const n=7;
+
+const edges=[
+[7,0,1],
+[5,0,3],
+[8,1,2],
+[9,1,3],
+[7,1,4],
+[5,2,4],
+[15,3,4],
+[6,3,5],
+[8,4,5],
+[9,4,6],
+[11,5,6]
+];
+
+let adj={};
+
+for(let i=0;i<n;i++)
+    adj[i]=[];
+
+for(let e of edges){
+
+    let [w,u,v]=e;
+
+    adj[u].push([v,w]);
+    adj[v].push([u,w]);
+
+}
+
+// ---------- Run ----------
+
+function runAlgorithms(){
+
+    let k=kruskal(n,[...edges]);
+
+    let p=prim(n,adj);
+
+    let kText="";
+
+    for(let e of k.mst){
+        kText+="Edge ("+e[0]+" - "+e[1]+") Weight : "+e[2]+"\n";
+    }
+
+    kText+="\nTotal MST Cost : "+k.cost;
+
+    document.getElementById("kruskalOutput").textContent=kText;
+
+    let pText="";
+
+    for(let e of p.mst){
+        pText+="Edge ("+e[0]+" - "+e[1]+") Weight : "+e[2]+"\n";
+    }
+
+    pText+="\nTotal MST Cost : "+p.cost;
+
+    document.getElementById("primOutput").textContent=pText;
+
+}
+
+</script>
+
+</body>
+</html>
